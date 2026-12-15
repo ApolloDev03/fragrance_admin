@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ----------------------------------------------------------------------
+ * Single source of truth for every color used across the site AND the
+ * admin panel. tailwind.config.ts points its color tokens (gold-50..700,
+ * ink-900/700/400, border, surface, bg, danger, success) at these
+ * variables, so a class like `bg-gold-500` or `text-ink-700` anywhere in
+ * the app always resolves back to one of the values below. To re-theme
+ * the whole project, change a value here — never hunt through components.
+ * -------------------------------------------------------------------- */
+:root {
+  --gold-50: #fffbea;
+  --gold-100: #fbefc7;
+  --gold-200: #f7e39a;
+  --gold-300: #f3d879;
+  --gold-400: #ebc96a;
+  --gold-500: #dcbf66;
+  --gold-600: #c3a75b;
+  --gold-700: #a68a3f;
+
+  --ink-900: #1a1a1a;
+  --ink-700: #4b4b4b;
+  --ink-400: #9c9c9c;
+
+  --bg: #fffdf8;
+  --surface: #ffffff;
+  --border: #eae0c4;
+
+  --danger: #b3261e;
+  --danger-bg: #fdecec;
+  --success: #0f766e;
+  --success-bg: #ecfdf5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-900);
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  margin: 0;
+}
+
+a {
+  color: var(--gold-700);
+}
+
+button {
+  font-family: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 1px;
+}
