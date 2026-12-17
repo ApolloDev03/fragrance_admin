@@ -32,6 +32,9 @@ interface ProductFormState {
   status: 'active' | 'inactive';
   isTrending: boolean;
   showOnHome: boolean; // v12 — "Show on Home Page" radio (Yes/No)
+  isGiftProduct: boolean; // v19 — "Gift Product" checkbox; the next two fields only exist while it is ticked
+  showHomeGift: boolean; // v19 — "Show Home Gift" (Home API `giftproduct`)
+  giftInsideProduct: string; // v19 — "Gift inside product" (max 255 characters)
   shortDescription: string;
   longDescription: string;
   metaTitle: string;
@@ -48,8 +51,12 @@ interface ProductFormState {
   sequenceNo: string; // v10 — blank on create = last, blank on edit = unchanged
 }
 
+// v19: form fields that are checkboxes / radios — sent to the API as 'true' / 'false'
+const BOOLEAN_KEYS = ['isTrending', 'showOnHome', 'isGiftProduct', 'showHomeGift'];
+
 const EMPTY_FORM: ProductFormState = {
   categoryId: '', subcategoryId: '', name: '', status: 'active', isTrending: false, showOnHome: false,
+  isGiftProduct: false, showHomeGift: false, giftInsideProduct: '',
   shortDescription: '', longDescription: '', metaTitle: '', metaKeyword: '',
   metaDescription: '', head: '', body: '',
   occasionIds: [], shopByNoteTopIds: [], shopByNoteHeartIds: [], shopByNoteBaseIds: [], genderIds: [], sequenceNo: '',
@@ -194,6 +201,9 @@ export default function ProductMasterPage() {
         status: product.status,
         isTrending: product.is_trending,
         showOnHome: !!product.show_on_home,
+        isGiftProduct: !!product.is_gift_product,
+        showHomeGift: !!product.is_gift_product && !!product.show_home_gift,
+        giftInsideProduct: product.is_gift_product ? (product.gift_inside_product || '') : '',
         shortDescription: product.short_description || '',
         longDescription: product.long_description || '',
         metaTitle: product.meta_title || '',
@@ -289,7 +299,7 @@ export default function ProductMasterPage() {
         if (MULTISELECT_KEYS.includes(key)) {
           fd.append(key, JSON.stringify(value || []));
         } else {
-          fd.append(key, key === 'isTrending' || key === 'showOnHome' ? String(!!value) : String(value ?? ''));
+          fd.append(key, BOOLEAN_KEYS.includes(key) ? String(!!value) : String(value ?? ''));
         }
       });
       newPhotoFiles.forEach((file) => fd.append('photos', file));
@@ -352,15 +362,16 @@ export default function ProductMasterPage() {
                 <th className={ui.th}>Category</th>
                 <th className={ui.th}>Subcategory</th>
                 <th className={ui.th}>Trending</th>
+                <th className={ui.th}>Gift</th>
                 <th className={ui.th}>Status</th>
                 <th className={cn(ui.th, 'text-right')}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} className={ui.emptyRow}>Loading…</td></tr>
+                <tr><td colSpan={9} className={ui.emptyRow}>Loading…</td></tr>
               ) : pageItems.length === 0 ? (
-                <tr><td colSpan={8} className={ui.emptyRow}>No products yet — add your first one above.</td></tr>
+                <tr><td colSpan={9} className={ui.emptyRow}>No products yet — add your first one above.</td></tr>
               ) : (
                 pageItems.map((p) => {
                   // List rows (GET /products) carry a precomputed `thumbnail`
@@ -382,6 +393,14 @@ export default function ProductMasterPage() {
                       <td className={ui.td}>{p.category_name}</td>
                       <td className={ui.td}>{p.subcategory_name || '—'}</td>
                       <td className={ui.td}>{p.is_trending ? <span className={ui.badge(true)}>Trending</span> : '—'}</td>
+                      <td className={ui.td} data-testid={`gift-cell-${p.id}`}>
+                        {p.is_gift_product ? (
+                          <span className="inline-flex flex-col gap-[2px] items-start">
+                            <span className={ui.badge(true)}>Gift</span>
+                            {p.show_home_gift ? <span className="text-[11px] text-gold-700">On home</span> : null}
+                          </span>
+                        ) : '—'}
+                      </td>
                       <td className={ui.td}>
                         <button
                           onClick={() => handleToggleStatus(p)}
@@ -487,6 +506,42 @@ export default function ProductMasterPage() {
               />
               Is Trending
             </label>
+
+            {/* v19: Gift Product — Show Home Gift and Gift Inside Product are only shown (and saved) while this is ticked */}
+            <label className="flex items-center gap-2 text-[13px] text-ink-700 mb-4">
+              <input
+                id="prod-gift-product"
+                type="checkbox"
+                checked={form.isGiftProduct}
+                onChange={(e) => setForm((f) => (e.target.checked
+                  ? { ...f, isGiftProduct: true }
+                  : { ...f, isGiftProduct: false, showHomeGift: false, giftInsideProduct: '' }))}
+              />
+              Gift Product
+            </label>
+
+            {form.isGiftProduct && (
+              <div className="mb-4 ml-6 pl-4 border-l-2 border-gold-200" data-testid="gift-fields">
+                <label className="flex items-center gap-2 text-[13px] text-ink-700 mb-4">
+                  <input
+                    id="prod-show-home-gift"
+                    type="checkbox"
+                    checked={form.showHomeGift}
+                    onChange={(e) => setForm((f) => ({ ...f, showHomeGift: e.target.checked }))}
+                  />
+                  Show Home Gift
+                </label>
+                <div className={ui.field}>
+                  <label className={ui.label} htmlFor="prod-gift-inside">Gift inside product</label>
+                  <input
+                    id="prod-gift-inside" className={ui.input} maxLength={255}
+                    value={form.giftInsideProduct}
+                    onChange={(e) => setForm((f) => ({ ...f, giftInsideProduct: e.target.value }))}
+                    placeholder="e.g. Free perfume sample + gift box"
+                  />
+                </div>
+              </div>
+            )}
 
             <fieldset className="mb-4">
               <legend className={ui.label}>Show on Home Page</legend>
