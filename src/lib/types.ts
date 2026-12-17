@@ -238,6 +238,10 @@ export interface Product {
   slug: string;
   is_trending: boolean;
   show_on_home: boolean | number; // v12 — 0/1 from MySQL
+  // v19: Gift Product (0/1 from MySQL; show_home_gift and gift_inside_product are 0 / null unless is_gift_product)
+  is_gift_product?: boolean | number;
+  show_home_gift?: boolean | number;
+  gift_inside_product?: string | null;
   // v13: not columns on the product any more — the LOWEST-priced variant's price / cut price
   // (null when the product has no variants yet). `rate` is an alias of `price`.
   price: string | null;
@@ -422,6 +426,10 @@ export interface StorefrontProductListItem {
   name: string;
   is_trending: boolean;
   show_on_home: boolean | number; // v12 — 0/1 from MySQL
+  // v19: Gift Product (0/1 from MySQL; show_home_gift and gift_inside_product are 0 / null unless is_gift_product)
+  is_gift_product?: boolean | number;
+  show_home_gift?: boolean | number;
+  gift_inside_product?: string | null;
   // v13: not columns on the product any more — the LOWEST-priced variant's price / cut price
   // (null when the product has no variants yet). `rate` is an alias of `price`.
   attribute_id: number | null; // v17: The product_attributes.id for the lowest-priced variant
