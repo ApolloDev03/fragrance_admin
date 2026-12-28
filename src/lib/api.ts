@@ -220,9 +220,9 @@ export const api = {
 
   // Distributor enquiries — API requires a raw `token` request header.
   listDistributorInquiries: (token: string) =>
-    request<ApiEnvelope<{ distributors: DistributorInquiry[] }>>('/distributor-data-store', { token, tokenHeader: true }),
+    request<ApiEnvelope<{ distributors: DistributorInquiry[] }>>('/distributor-data-store', { token }),
   deleteDistributorInquiry: (token: string, id: number) =>
-    request<ApiEnvelope<unknown>>(`/distributor-data-store/${id}`, { method: 'DELETE', token, tokenHeader: true }),
+    request<ApiEnvelope<unknown>>(`/distributor-data-store/${id}`, { method: 'DELETE', token }),
 
   // Shop by Notes Master
   listShopByNotes: (token: string) => request<ApiEnvelope<{ shopByNotes: ShopByNote[] }>>('/shop-by-notes', { token }),
