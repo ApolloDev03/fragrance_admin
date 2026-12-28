@@ -21,6 +21,7 @@ import type {
   FaqInput,
   Blog,
   ContactInquiry,
+  DistributorInquiry,
   Gender,
   Product,
   ProductAttributeRow,
@@ -52,13 +53,17 @@ interface RequestOptions {
   body?: unknown;
   token?: string | null;
   isFormData?: boolean;
+  tokenHeader?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, token, isFormData = false } = options;
+  const { method = 'GET', body, token, isFormData = false, tokenHeader = false } = options;
   const headers: Record<string, string> = {};
   if (!isFormData) headers['Content-Type'] = 'application/json';
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    if (tokenHeader) headers.token = token;
+    else headers.Authorization = `Bearer ${token}`;
+  }
 
   let res: Response;
   try {
@@ -212,6 +217,12 @@ export const api = {
     request<ApiEnvelope<{ inquiry: ContactInquiry }>>(`/contact-inquiries/${id}`, { token }),
   deleteContactInquiry: (token: string, id: number) =>
     request<ApiEnvelope<unknown>>(`/contact-inquiries/${id}`, { method: 'DELETE', token }),
+
+  // Distributor enquiries — API requires a raw `token` request header.
+  listDistributorInquiries: (token: string) =>
+    request<ApiEnvelope<{ distributors: DistributorInquiry[] }>>('/distributor-data-store', { token, tokenHeader: true }),
+  deleteDistributorInquiry: (token: string, id: number) =>
+    request<ApiEnvelope<unknown>>(`/distributor-data-store/${id}`, { method: 'DELETE', token, tokenHeader: true }),
 
   // Shop by Notes Master
   listShopByNotes: (token: string) => request<ApiEnvelope<{ shopByNotes: ShopByNote[] }>>('/shop-by-notes', { token }),

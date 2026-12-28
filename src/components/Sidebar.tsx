@@ -161,6 +161,12 @@ export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigat
           <span>Contact Inquiry</span>
         </Link>
 
+        {/* Distributor enquiries */}
+        <Link href="/admin/distributor-inquiries" onClick={onNavigate} className={linkClass(pathname.startsWith('/admin/distributor-inquiries'))}>
+          <NavIcon shape="square" />
+          <span>Distributor Inquiry</span>
+        </Link>
+
         {/* Report */}
         <button type="button" onClick={() => setReportOpen((o) => !o)} className={groupToggleClass(reportActive && !reportOpen)}>
           <span className="flex items-center gap-3">
