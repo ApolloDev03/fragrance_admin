@@ -6,7 +6,8 @@ import { api } from '@/lib/api';
 import { ui } from '@/lib/adminUi';
 import { cn } from '@/lib/cn';
 import { alertSuccess, alertError } from '@/lib/alerts';
-import type { SmtpSettings } from '@/lib/types';
+import SecretInput from '@/components/SecretInput';
+import type { SmtpSettings, TestMailResult } from '@/lib/types';
 
 const EMPTY: SmtpSettings = { host: '', port: '587', secure: false, username: '', password: '', fromEmail: '', fromName: '' };
 
@@ -18,6 +19,7 @@ export default function SmtpConfigPage() {
 
   const [testEmail, setTestEmail] = useState('');
   const [sendingTest, setSendingTest] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; text: string; detail?: TestMailResult } | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -46,11 +48,13 @@ export default function SmtpConfigPage() {
     e.preventDefault();
     if (!testEmail) return;
     setSendingTest(true);
+    setTestResult(null);
     try {
-      const res = await api.sendTestMail(token as string, testEmail);
-      alertSuccess(res.message || 'Test email sent');
+      // v20: tests the values currently typed above (even if not saved yet) and shows what the mail server answered
+      const res = await api.sendTestMail(token as string, testEmail, form);
+      setTestResult({ ok: true, text: res.message || 'Test email sent', detail: res.data });
     } catch (err) {
-      alertError(err instanceof Error ? err.message : 'Failed to send test email');
+      setTestResult({ ok: false, text: err instanceof Error ? err.message : 'Failed to send test email' });
     } finally {
       setSendingTest(false);
     }
@@ -94,7 +98,7 @@ export default function SmtpConfigPage() {
 
               <div className={ui.field}>
                 <label className={ui.label} htmlFor="smtp-password">Password</label>
-                <input id="smtp-password" type="password" className={ui.input} value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} placeholder="Leave as •••••••• to keep current" />
+                <SecretInput id="smtp-password" value={form.password} onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))} />
               </div>
 
               <div className={ui.field}>
@@ -119,7 +123,7 @@ export default function SmtpConfigPage() {
         <form onSubmit={handleSendTest} className="p-6">
           <h2 className="text-[15px] mb-1">Send Test Email</h2>
           <p className="text-[12.5px] text-ink-400 mt-0 mb-4">
-            Save your SMTP settings above first, then send a test email to confirm they work.
+            Sends a real email using the values typed above (no need to save first). The result shows exactly what the mail server answered.
           </p>
           <div className="flex gap-[10px]">
             <input
@@ -132,6 +136,23 @@ export default function SmtpConfigPage() {
               {sendingTest ? 'Sending…' : 'Send Test Mail'}
             </button>
           </div>
+
+          {testResult && (
+            <div
+              role="status" data-testid="smtp-test-result"
+              className={cn('mt-4 text-[13px] rounded-lg px-3 py-2 leading-relaxed', testResult.ok ? 'bg-[#ecfdf5] text-[#0f766e]' : 'bg-danger-bg text-danger')}
+            >
+              <div>{testResult.text}</div>
+              {testResult.detail && (
+                <ul className="m-0 mt-2 pl-4 text-[12px]">
+                  <li>Sent from: {testResult.detail.from}</li>
+                  {testResult.detail.replyTo && <li>Reply-To: {testResult.detail.replyTo}</li>}
+                  <li>Accepted for: {testResult.detail.accepted.join(', ') || '—'}</li>
+                  <li>Mail server said: {testResult.detail.serverResponse}</li>
+                </ul>
+              )}
+            </div>
+          )}
         </form>
       </div>
     </div>

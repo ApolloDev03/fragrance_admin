@@ -127,6 +127,7 @@ export default function ProductMasterPage() {
   const [genders, setGenders] = useState<Gender[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(''); // v20 — Product Master search (name / category / subcategory)
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null); // full product detail (with photos) when editing
@@ -172,7 +173,14 @@ export default function ProductMasterPage() {
 
   const pageSize = usePageSize();
 
-  const { pageItems, totalPages, totalItems, page: safePage } = paginate(products, page, pageSize);
+  // v20: client-side search over the already loaded products — matches the product name, category or subcategory
+  const searchTerm = search.trim().toLowerCase();
+  const filteredProducts = searchTerm
+    ? products.filter((p) =>
+        [p.name, p.category_name, p.subcategory_name].some((v) => (v || '').toLowerCase().includes(searchTerm)))
+    : products;
+
+  const { pageItems, totalPages, totalItems, page: safePage } = paginate(filteredProducts, page, pageSize);
   const remainingPhotoSlots = MAX_PHOTOS - existingPhotos.length - newPhotoFiles.length;
 
   function resetPhotoState() {
@@ -352,6 +360,21 @@ export default function ProductMasterPage() {
       </div>
 
       <div className={ui.card}>
+        <div className={ui.searchRow}>
+          <input
+            className={ui.searchInput}
+            placeholder="Search by product name, category or subcategory…"
+            value={search}
+            data-testid="product-search"
+            aria-label="Search products"
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          />
+          {searchTerm && (
+            <span className="text-[12.5px] text-ink-400" data-testid="product-search-count">
+              {filteredProducts.length} of {products.length} products
+            </span>
+          )}
+        </div>
         <div className={ui.tableWrap}>
           <table className={cn(ui.table, 'min-w-[700px]')}>
             <thead>
@@ -371,7 +394,7 @@ export default function ProductMasterPage() {
               {loading ? (
                 <tr><td colSpan={9} className={ui.emptyRow}>Loading…</td></tr>
               ) : pageItems.length === 0 ? (
-                <tr><td colSpan={9} className={ui.emptyRow}>No products yet — add your first one above.</td></tr>
+                <tr><td colSpan={9} className={ui.emptyRow}>{searchTerm ? 'No products match your search.' : 'No products yet — add your first one above.'}</td></tr>
               ) : (
                 pageItems.map((p) => {
                   // List rows (GET /products) carry a precomputed `thumbnail`
@@ -534,7 +557,7 @@ export default function ProductMasterPage() {
                 <div className={ui.field}>
                   <label className={ui.label} htmlFor="prod-gift-inside">Gift inside product</label>
                   <input
-                    id="prod-gift-inside" className={ui.input} maxLength={255}
+                    id="prod-gift-inside" className={ui.input}
                     value={form.giftInsideProduct}
                     onChange={(e) => setForm((f) => ({ ...f, giftInsideProduct: e.target.value }))}
                     placeholder="e.g. Free perfume sample + gift box"

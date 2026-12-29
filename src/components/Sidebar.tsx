@@ -161,10 +161,10 @@ export default function Sidebar({ open, onNavigate }: { open: boolean; onNavigat
           <span>Contact Inquiry</span>
         </Link>
 
-        {/* Distributor enquiries */}
-        <Link href="/admin/distributor-inquiries" onClick={onNavigate} className={linkClass(pathname.startsWith('/admin/distributor-inquiries'))}>
+        {/* Distributor Data (v21) */}
+        <Link href="/admin/distributor-data" onClick={onNavigate} className={linkClass(pathname.startsWith('/admin/distributor-data'))}>
           <NavIcon shape="square" />
-          <span>Distributor Inquiry</span>
+          <span>Distributor Data</span>
         </Link>
 
         {/* Report */}

@@ -18,8 +18,6 @@ export default function LoginPage() {
           <p className="mt-0 mb-6 text-[13px] text-ink-400">Enter your credentials to access the admin panel</p>
           <LoginForm />
         </div>
-
-        <p className="text-xs text-ink-400 m-0">Demo credentials: admin@admin.com / admin</p>
       </div>
     </main>
   );
