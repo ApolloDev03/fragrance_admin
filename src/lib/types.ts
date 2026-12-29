@@ -189,16 +189,6 @@ export interface Blog {
   updated_at: string;
 }
 
-export interface DistributorInquiry {
-  id: number;
-  name: string;
-  email: string;
-  phone: string;
-  location: string;
-  created_at: string;
-  updated_at?: string;
-}
-
 export interface ContactInquiry {
   id: number;
   name: string;
@@ -207,6 +197,17 @@ export interface ContactInquiry {
   enquiry_type: string | null;
   message: string;
   created_at: string;
+}
+
+// v21: Distributor Data (website distributor form)
+export interface DistributorRecord {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Gender {
@@ -332,7 +333,7 @@ export interface OrderItem {
   line_total: string;
 }
 
-export type OrderStatus = 'pending_payment' | 'paid' | 'failed';
+export type OrderStatus = 'pending_payment' | 'paid' | 'failed' | 'failed_stock' | 'cancelled';
 
 export interface AdminOrder {
   id: number;
@@ -363,9 +364,32 @@ export interface AdminOrder {
   courier_url?: string | null;
   order_note: string | null;
   docket_number: string | null;
+  // v20: Shiprocket shipment (all null until the admin clicks "Send to Shiprocket")
+  shiprocket_order_id?: string | null;
+  shiprocket_shipment_id?: string | null;
+  shiprocket_awb?: string | null;
+  shiprocket_courier?: string | null;
+  shipment_status?: string | null;
+  shiprocket_status?: string | null;
+  shiprocket_tracking_url?: string | null;
+  shiprocket_error?: string | null;
+  shiprocket_synced_at?: string | null;
+  shipment_updated_at?: string | null;
   created_at: string;
   updated_at: string;
   items: OrderItem[];
+}
+
+export interface WebhookEvent {
+  id: number;
+  provider: 'razorpay' | 'shiprocket';
+  event_id: string | null;
+  event_type: string | null;
+  reference: string | null;
+  order_id: number | null;
+  outcome: string;
+  detail: string | null;
+  created_at: string;
 }
 
 export interface DashboardStats {
@@ -384,6 +408,38 @@ export interface DashboardStats {
 export interface RazorpaySettings {
   keyId: string;
   keySecret: string;
+  // v20: optional webhook (extra safety net — the payment flow works without it)
+  webhookSecret?: string;
+  webhookUrl?: string; // read-only: URL to paste in Razorpay Dashboard > Settings > Webhooks
+}
+
+// v20: Shiprocket configuration (shown on the Razorpay Configuration page)
+export interface ShiprocketSettings {
+  email: string;
+  password: string;
+  pickupLocation: string;
+  webhookToken: string;
+  weight: number | string;
+  length: number | string;
+  breadth: number | string;
+  height: number | string;
+  webhookUrl?: string; // read-only
+}
+
+export interface ShiprocketTestResult {
+  loggedIn: boolean;
+  pickupLocations: string[];
+  pickupFound: boolean;
+}
+
+export interface TestMailResult {
+  accepted: string[];
+  rejected: string[];
+  serverResponse: string;
+  messageId: string;
+  from: string;
+  replyTo?: string;
+  fromRewritten: boolean;
 }
 
 export interface SmtpSettings {

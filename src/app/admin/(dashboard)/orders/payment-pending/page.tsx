@@ -34,12 +34,13 @@ export default function PaymentPendingPage() {
   const [filters, setFilters] = useState<PendingFilters>(EMPTY_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState<Partial<PendingFilters>>({});
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<'pending' | 'failed'>('pending'); // v20: second tab lists failed payments (view only)
   const pageSize = usePageSize();
 
   async function load() {
     setLoading(true);
     try {
-      const res = await api.listPendingPaymentOrders(token as string, appliedFilters);
+      const res = await api.listPendingPaymentOrders(token as string, { ...appliedFilters, status: view });
       setOrders(res.data.orders);
     } catch (err) {
       alertError(err instanceof Error ? err.message : 'Failed to load orders');
@@ -51,7 +52,7 @@ export default function PaymentPendingPage() {
   useEffect(() => {
     if (token) load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, appliedFilters]);
+  }, [token, appliedFilters, view]);
 
   async function handleMoveToPending(order: AdminOrder) {
     const ok = await confirmAction(
@@ -77,6 +78,22 @@ export default function PaymentPendingPage() {
         <p className={ui.subtitle}>Orders whose payment has not yet been confirmed — move them to Pending Order once payment is actually received</p>
       </div>
 
+      <div className="flex gap-2 border-b border-border">
+        {([['pending', 'Payment Pending'], ['failed', 'Payment Failed']] as const).map(([key, label]) => (
+          <button
+            key={key}
+            data-testid={`payment-tab-${key}`}
+            onClick={() => { setView(key); setPage(1); }}
+            className={cn(
+              'border-none cursor-pointer px-5 py-[10px] text-[13.5px] font-semibold rounded-t-lg',
+              view === key ? 'bg-[#8a9a6b] text-white' : 'bg-transparent text-ink-700'
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <div className={cn(ui.card, 'p-[18px]')}>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-[10px] mb-3">
           <input className={ui.input} placeholder="Enter Customer Name" value={filters.customerName} onChange={(e) => setFilters((f) => ({ ...f, customerName: e.target.value }))} />
@@ -91,7 +108,7 @@ export default function PaymentPendingPage() {
       {loading ? (
         <div className={ui.card}><div className={ui.emptyRow}>Loading…</div></div>
       ) : orders.length === 0 ? (
-        <div className={ui.card}><div className={ui.emptyRow}>No payment-pending orders.</div></div>
+        <div className={ui.card}><div className={ui.emptyRow}>{view === 'failed' ? 'No failed-payment orders.' : 'No payment-pending orders.'}</div></div>
       ) : (
         <div className="flex flex-col gap-4">
           {pageItems.map((order, idx) => (
@@ -117,7 +134,7 @@ export default function PaymentPendingPage() {
                       <td className={ui.td}>{order.customer_name}</td>
                       <td className={ui.td}>{order.customer_phone}</td>
                       <td className={ui.td}>₹{order.total}</td>
-                      <td className={ui.td}><span className={ui.badge(false)}>{order.status}</span></td>
+                      <td className={ui.td}><span className={ui.badge(false)}>{order.status === 'failed_stock' ? 'failed (out of stock — refunded)' : order.status}</span></td>
                     </tr>
                   </tbody>
                 </table>
@@ -162,7 +179,9 @@ export default function PaymentPendingPage() {
               </div>
 
               <div className="flex flex-wrap gap-2 px-4 pb-4">
-                <button className={ui.primaryButton} onClick={() => handleMoveToPending(order)}>Move to Pending Order</button>
+                {view === 'pending' && (
+                  <button className={ui.primaryButton} onClick={() => handleMoveToPending(order)}>Move to Pending Order</button>
+                )}
               </div>
             </div>
           ))}

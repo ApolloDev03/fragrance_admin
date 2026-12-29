@@ -21,7 +21,7 @@ import type {
   FaqInput,
   Blog,
   ContactInquiry,
-  DistributorInquiry,
+  DistributorRecord,
   Gender,
   Product,
   ProductAttributeRow,
@@ -29,6 +29,10 @@ import type {
   AdminOrder,
   DashboardStats,
   RazorpaySettings,
+  ShiprocketSettings,
+  ShiprocketTestResult,
+  TestMailResult,
+  WebhookEvent,
   SmtpSettings,
   PaymentReportData,
   CustomerReportRow,
@@ -53,17 +57,13 @@ interface RequestOptions {
   body?: unknown;
   token?: string | null;
   isFormData?: boolean;
-  tokenHeader?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, token, isFormData = false, tokenHeader = false } = options;
+  const { method = 'GET', body, token, isFormData = false } = options;
   const headers: Record<string, string> = {};
   if (!isFormData) headers['Content-Type'] = 'application/json';
-  if (token) {
-    if (tokenHeader) headers.token = token;
-    else headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   let res: Response;
   try {
@@ -218,10 +218,10 @@ export const api = {
   deleteContactInquiry: (token: string, id: number) =>
     request<ApiEnvelope<unknown>>(`/contact-inquiries/${id}`, { method: 'DELETE', token }),
 
-  // Distributor enquiries — API requires a raw `token` request header.
-  listDistributorInquiries: (token: string) =>
-    request<ApiEnvelope<{ distributors: DistributorInquiry[] }>>('/distributor-data-store', { token }),
-  deleteDistributorInquiry: (token: string, id: number) =>
+  // Distributor Data (v21) — read + delete only; records come from the website's distributor-data-store API
+  listDistributors: (token: string) =>
+    request<ApiEnvelope<{ distributors: DistributorRecord[] }>>('/distributor-data-store', { token }),
+  deleteDistributor: (token: string, id: number) =>
     request<ApiEnvelope<unknown>>(`/distributor-data-store/${id}`, { method: 'DELETE', token }),
 
   // Shop by Notes Master
@@ -242,8 +242,20 @@ export const api = {
   getSmtpSettings: (token: string) => request<ApiEnvelope<{ smtp: SmtpSettings }>>('/settings/smtp', { token }),
   updateSmtpSettings: (token: string, payload: SmtpSettings) =>
     request<ApiEnvelope<{ smtp: SmtpSettings }>>('/settings/smtp', { method: 'PUT', token, body: payload }),
-  sendTestMail: (token: string, to: string) =>
-    request<ApiEnvelope<unknown>>('/settings/smtp/test-mail', { method: 'POST', token, body: { to } }),
+  // v20: `smtp` = the values currently typed on the screen (so a test works before saving); omitted = saved settings
+  sendTestMail: (token: string, to: string, smtp?: SmtpSettings) =>
+    request<ApiEnvelope<TestMailResult>>('/settings/smtp/test-mail', { method: 'POST', token, body: smtp ? { to, smtp } : { to } }),
+
+  // v20: Shiprocket configuration + order actions + webhook log
+  getShiprocketSettings: (token: string) => request<ApiEnvelope<{ shiprocket: ShiprocketSettings }>>('/settings/shiprocket', { token }),
+  updateShiprocketSettings: (token: string, payload: Partial<ShiprocketSettings>) =>
+    request<ApiEnvelope<{ shiprocket: ShiprocketSettings }>>('/settings/shiprocket', { method: 'PUT', token, body: payload }),
+  testShiprocket: (token: string, payload: Partial<ShiprocketSettings>) =>
+    request<ApiEnvelope<ShiprocketTestResult>>('/settings/shiprocket/test', { method: 'POST', token, body: payload }),
+  sendOrderToShiprocket: (token: string, id: number, dims: { weight?: number; length?: number; breadth?: number; height?: number } = {}) =>
+    request<ApiEnvelope<{ order: AdminOrder }>>(`/orders/${id}/shiprocket`, { method: 'POST', token, body: dims }),
+  listWebhookEvents: (token: string, provider?: 'razorpay' | 'shiprocket') =>
+    request<ApiEnvelope<{ events: WebhookEvent[] }>>(`/webhook-events${provider ? `?provider=${provider}` : ''}`, { token }),
 
   // Order Management (dispatchStatus: 0 pending, 1 dispatched, 2 cancelled)
   listOrders: (
@@ -267,9 +279,10 @@ export const api = {
     request<ApiEnvelope<{ order: AdminOrder }>>(`/orders/${id}/mobile`, { method: 'PATCH', token, body: { phone } }),
 
   // Payment Pending (Order Management)
-  listPendingPaymentOrders: (token: string, params: { customerName?: string; orderNumber?: string } = {}) => {
-    const { customerName, orderNumber } = params;
+  listPendingPaymentOrders: (token: string, params: { customerName?: string; orderNumber?: string; status?: 'pending' | 'failed' } = {}) => {
+    const { customerName, orderNumber, status } = params;
     const qs = new URLSearchParams();
+    if (status) qs.set('status', status); // v20: 'failed' = payment-failed orders (view only)
     if (customerName) qs.set('customerName', customerName);
     if (orderNumber) qs.set('orderNumber', orderNumber);
     return request<ApiEnvelope<{ orders: AdminOrder[] }>>(`/orders/payment-pending?${qs.toString()}`, { token });
